@@ -1,0 +1,26 @@
+[project]
+name = "slcli"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "html-to-markdown>=2.29.0",
+    "keyring>=25.7.0",
+    "requests>=2.33.0",
+    "save-as-xlsx>=0.4.0",
+    "typer>=0.24.1",
+]
+
+[project.scripts]
+slcli = "slcli:app"
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["slcli.py"]
