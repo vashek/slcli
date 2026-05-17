@@ -1,9 +1,29 @@
 [project]
 name = "slcli"
 version = "0.1.0"
-description = "Add your description here"
+description = "Bulk-edit Storylane demos (text and AI voiceovers) from the command line via an Excel round-trip."
 readme = "README.md"
-requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Václav Dvořák", email = "vashek@gmail.com" },
+]
+keywords = ["storylane", "cli", "demo", "tts", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
 dependencies = [
     "html-to-markdown>=2.29.0",
     "keyring>=25.7.0",
@@ -14,6 +34,11 @@ dependencies = [
     "save-as-xlsx>=0.4.0",
     "typer>=0.24.1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/vashek/slcli"
+Source = "https://github.com/vashek/slcli"
+Issues = "https://github.com/vashek/slcli/issues"
 
 [project.scripts]
 slcli = "slcli:app"
@@ -27,3 +52,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 only-include = ["slcli.py"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "slcli.py",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]
