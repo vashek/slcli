@@ -10,6 +10,8 @@ import requests
 import typer
 from markdown_it import MarkdownIt
 from mutagen.mp3 import MP3
+from rich.console import Console
+from rich.table import Table
 
 from html_to_markdown import convert
 from save_as_xlsx import SaveAsXlsx, ColumnWidth
@@ -299,6 +301,78 @@ def update(
 
     if failures:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def voices(
+    xlsx: Path | None = typer.Option(None, "--xlsx", "-x", help="Write the catalog to a spreadsheet instead of printing to stdout"),
+    all_: bool = typer.Option(False, "--all", help="Include voices marked legacy/deprecated"),
+    key: str | None = typer.Option(None, "--key", help="Override the cached API key"),
+):
+    """List Storylane TTS voices (name, voice_id, language, etc.)."""
+    output_dir = xlsx.parent if xlsx is not None else None
+    if output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    session = StorylaneSession(_get_key(key), output_dir)
+
+    data = session.get_json(
+        "/api/v1/ai/transcriptions/voices",
+        params={"legacy_format": "false"},
+        save="voices" if xlsx is not None else None,
+    )
+    voice_list = data["voices"]
+    if not all_:
+        voice_list = [v for v in voice_list if not v.get("legacy")]
+    voice_list.sort(key=lambda v: v["name"].casefold())
+
+    if xlsx is not None:
+        rows = [
+            {
+                "name": v["name"],
+                "voice_id": v["voice_id"],
+                "gender": v.get("gender"),
+                "language": v.get("language"),
+                "country_code": v.get("country_code"),
+                "accent": v.get("accent"),
+                "custom": v.get("custom"),
+                "legacy": v.get("legacy"),
+                "preview_url": v.get("preview_url"),
+            }
+            for v in voice_list
+        ]
+        with SaveAsXlsx(
+            xlsx,
+            rows,
+            column_order=["name", "voice_id", "gender", "language", "country_code", "accent", "custom", "legacy", "preview_url"],
+            column_width={
+                "name": ColumnWidth.AUTOFIT,
+                "accent": ColumnWidth.AUTOFIT,
+                "preview_url": 60,
+            },
+        ):
+            pass
+        typer.echo(f"Wrote {len(rows)} voices to {xlsx}")
+        return
+
+    table = Table(title=f"Storylane voices ({len(voice_list)})")
+    table.add_column("Name", overflow="fold")
+    table.add_column("voice_id", overflow="fold")
+    table.add_column("Gender")
+    table.add_column("Lang")
+    table.add_column("Country")
+    table.add_column("Accent", overflow="fold")
+    table.add_column("Custom")
+    for v in voice_list:
+        table.add_row(
+            v["name"],
+            v["voice_id"],
+            v.get("gender") or "",
+            v.get("language") or "",
+            v.get("country_code") or "",
+            v.get("accent") or "",
+            "yes" if v.get("custom") else "",
+        )
+    Console().print(table)
 
 
 @app.command()
