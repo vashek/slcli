@@ -28,21 +28,23 @@ def _get_key(override: str | None) -> str:
         return override
     key = keyring.get_password(SERVICE, USERNAME)
     if not key:
-        key = typer.prompt("Storylane API key", hide_input=True)
+        key = typer.prompt("No cached key. Run `slcli login` first, or paste a Storylane API key", hide_input=True)
         keyring.set_password(SERVICE, USERNAME, key)
     return key
 
 
 class StorylaneSession(requests.Session):
-    def __init__(self, key: str, output_dir: Path | None = None) -> None:
+    def __init__(self, key: str | None = None, output_dir: Path | None = None) -> None:
         super().__init__()
         self.output_dir = output_dir
         self.headers.update({
             "User-Agent": USER_AGENT,
             "Referer": REFERRER,
             "Origin": REFERRER,
-            "Authorization": f"Bearer {key}",
+            "X-Storylane-Platform": "dashboard",
         })
+        if key:
+            self.headers["Authorization"] = f"Bearer {key}"
 
     def _check_auth(self, result: requests.Response) -> None:
         try:
@@ -403,6 +405,30 @@ def voices(
             "yes" if v.get("custom") else "",
         )
     Console().print(table)
+
+
+@app.command()
+def login(
+    email: str | None = typer.Option(None, "--email", help="Storylane account email"),
+):
+    """Log into Storylane and cache the API token in the OS keyring."""
+    email = email or typer.prompt("Email")
+    password = typer.prompt("Password", hide_input=True)
+    session = StorylaneSession()
+    result = session.post(
+        "https://api.storylane.io/api/v1/login",
+        json={"email": email, "password": password},
+    )
+    if not result.ok:
+        try:
+            detail = result.json()["error"]["title"]
+        except (ValueError, KeyError, TypeError):
+            detail = result.reason
+        typer.echo(f"Login failed: {detail}", err=True)
+        raise typer.Exit(code=1)
+    token = result.json()["user"]["auth_token"]
+    keyring.set_password(SERVICE, USERNAME, token)
+    typer.echo("Logged in.")
 
 
 @app.command()
