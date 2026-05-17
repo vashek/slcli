@@ -208,6 +208,17 @@ def _compute_mp3_duration(mp3: bytes) -> float:
     return MP3(BytesIO(mp3)).info.length
 
 
+def _resolve_voice_name(session: StorylaneSession, name: str) -> str:
+    data = session.get_json("/api/v1/ai/transcriptions/voices", params={"legacy_format": "false"})
+    candidates = [v for v in data["voices"] if not v.get("legacy") and name.casefold() in v["name"].casefold()]
+    if not candidates:
+        raise RuntimeError(f"no voice matched name {name!r}; try `slcli voices` to browse")
+    if len(candidates) > 1:
+        names = ", ".join(repr(v["name"]) for v in candidates)
+        raise RuntimeError(f"voice name {name!r} is ambiguous, matched: {names}")
+    return candidates[0]["voice_id"]
+
+
 @app.command()
 def update(
     xlsx: Path = typer.Option(Path("output/texts.xlsx"), "--xlsx", "-x", help="Edited xlsx to read"),
@@ -215,8 +226,16 @@ def update(
     key: str | None = typer.Option(None, "--key", help="Override the cached API key"),
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip the confirmation prompt"),
     voice_id: str | None = typer.Option(None, "--voice-id", help="TTS voice ID to use when adding a voiceover to a widget that has none yet"),
+    voice_name: str | None = typer.Option(None, "--voice-name", help="TTS voice name (case-insensitive substring match) as a friendlier alternative to --voice-id"),
+    voice_override: bool = typer.Option(False, "--voice-override", help="Use the CLI-provided voice even when the widget already has its own"),
 ):
     """Push `new text` / `new voiceover` edits from an exported xlsx back to Storylane."""
+    if voice_id and voice_name:
+        typer.echo("Pass only one of --voice-id and --voice-name.", err=True)
+        raise typer.Exit(code=1)
+    if voice_override and not (voice_id or voice_name):
+        typer.echo("--voice-override has no effect without --voice-id or --voice-name.", err=True)
+        raise typer.Exit(code=1)
     if not xlsx.exists():
         typer.echo(f"xlsx not found: {xlsx}", err=True)
         raise typer.Exit(code=1)
@@ -260,6 +279,14 @@ def update(
         typer.echo("Aborted.")
         return
 
+    needs_voiceover = voice_only + both > 0
+    if voice_name and needs_voiceover:
+        try:
+            voice_id = _resolve_voice_name(session, voice_name)
+        except RuntimeError as e:
+            typer.echo(str(e), err=True)
+            raise typer.Exit(code=1)
+
     failures = 0
     for i, change in enumerate(changes, 1):
         flow_id, widget = widgets_by_id[change["widget_id"]]
@@ -271,10 +298,13 @@ def update(
                 modifications.append("text")
             if change["new_voiceover"]:
                 existing = new_widget.get("transcription_options") or {}
-                widget_voice_id = existing.get("voice_id") or voice_id
+                if voice_override and voice_id:
+                    widget_voice_id = voice_id
+                else:
+                    widget_voice_id = existing.get("voice_id") or voice_id
                 if not widget_voice_id:
                     raise RuntimeError(
-                        "widget has no existing voice_id; pass --voice-id to specify one"
+                        "widget has no existing voice_id; pass --voice-id or --voice-name to specify one"
                     )
                 mp3 = _generate_tts(session, change["new_voiceover"], widget_voice_id, output_dir, widget["id"])
                 upload = _upload_audio(session, mp3)
