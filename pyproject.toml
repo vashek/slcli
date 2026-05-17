@@ -1,5 +1,5 @@
 [project]
-name = "slcli"
+name = "storylane-cli"
 version = "0.1.0"
 description = "Bulk-edit Storylane demos (text and AI voiceovers) from the command line via an Excel round-trip."
 readme = "README.md"

@@ -9,14 +9,16 @@ Bulk-edit [Storylane](https://www.storylane.io/) demos from the command line.
 ## Install
 
 ```
-pipx install slcli
+pipx install storylane-cli
 ```
 
 Or with `uv`:
 
 ```
-uv tool install slcli
+uv tool install storylane-cli
 ```
+
+The installed command is `slcli` (the PyPI package name is namespaced, but the binary stays short).
 
 ## Quick start
 
