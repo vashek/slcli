@@ -20,6 +20,17 @@ uv tool install storylane-cli
 
 The installed command is `slcli` (the PyPI package name is namespaced, but the binary stays short).
 
+### Or run without installing
+
+For a one-off invocation, `uvx` fetches and executes the package ephemerally:
+
+```
+uvx storylane-cli login
+uvx storylane-cli export <project-id>
+```
+
+Under `uvx` the command is `storylane-cli` rather than `slcli`, since `uvx` runs the script whose name matches the package.
+
 ## Quick start
 
 ```

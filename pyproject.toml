@@ -1,6 +1,6 @@
 [project]
 name = "storylane-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "Bulk-edit Storylane demos (text and AI voiceovers) from the command line via an Excel round-trip."
 readme = "README.md"
 license = "MIT"
@@ -42,6 +42,7 @@ Issues = "https://github.com/vashek/slcli/issues"
 
 [project.scripts]
 slcli = "slcli:app"
+storylane-cli = "slcli:app"
 
 [tool.uv]
 package = true
